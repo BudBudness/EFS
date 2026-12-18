@@ -106,26 +106,28 @@ def classify_swings(pivots: Sequence[Pivot]) -> list[StructureLabel]:
 
 def detect_breaks(candles: Sequence[Candle], pivots: Sequence[Pivot],
                   established_direction: str | None = None) -> list[StructureBreak]:
-    """Detect first close-through per pivot; classify opposing breaks as CHoCH."""
+    """Detect causal close-throughs; the first opposing break is CHoCH, then BOS."""
     if established_direction not in {None, "bullish", "bearish"}:
         raise ValueError("established_direction must be bullish, bearish, or None")
     events: list[StructureBreak] = []
     used: set[tuple[int, str]] = set()
+    active_direction = established_direction
+    ordered_pivots = sorted(pivots, key=lambda p: (p.index, p.kind))
     for candle in candles:
-        for pivot in pivots:
+        for pivot in ordered_pivots:
             key = (pivot.index, pivot.kind)
             if key in used:
                 continue
             direction = "up" if pivot.kind == "HIGH" else "down"
-            if structural_break(candle, pivot, direction):
-                bullish = direction == "up"
-                reversal = established_direction is not None and (
-                    (established_direction == "bearish" and bullish)
-                    or (established_direction == "bullish" and not bullish)
-                )
-                events.append(StructureBreak(
-                    candle.timestamp, "bullish" if bullish else "bearish",
-                    pivot, candle.close, "CHoCH" if reversal else "BOS"
-                ))
-                used.add(key)
+            if not structural_break(candle, pivot, direction):
+                continue
+            bullish = direction == "up"
+            event_direction = "bullish" if bullish else "bearish"
+            reversal = active_direction is not None and active_direction != event_direction
+            events.append(StructureBreak(
+                candle.timestamp, event_direction, pivot, candle.close,
+                "CHoCH" if reversal else "BOS"
+            ))
+            active_direction = event_direction
+            used.add(key)
     return events
