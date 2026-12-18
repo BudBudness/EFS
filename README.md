@@ -1,64 +1,36 @@
-# Henryz SMC Intelligence — Market Investigation & Intelligence System
+# EFS — EUR/USD Framework for Structure
 
-Henryz SMC Intelligence is an investigation and intelligence system for reconstructing market structure, liquidity, Smart Money Concepts events, macro context, historical analogues, competing hypotheses, and evidence.
+Independent EUR/USD market-intelligence, structural-analysis and entry-decision framework.
 
-## Core pipeline
+EFS studies multi-timeframe market structure, liquidity, institutional price-delivery concepts and material macroeconomic intelligence. It may classify an opportunity as **BUY**, **SELL**, **WAIT** or **NO TRADE**, and identify a proposed entry price/zone when justified. It does not execute trades or manage positions.
 
-**DATA → NORMALIZATION → MULTI-TIMEFRAME STATE → STRUCTURE → LIQUIDITY → SMC EVENTS → MACRO CONTEXT → HISTORICAL ANALOGUES → HYPOTHESES → EVIDENCE + CONTRADICTIONS → INVALIDATION CONDITIONS → INTELLIGENCE REPORT**
+## Canonical timeframe authority
 
-## Investigation hierarchy
+| Timeframe | Authority |
+|---|---|
+| 6M | Broad context |
+| 3M | Intermediate context |
+| 1W | Primary directional authority |
+| H4 | Setup confirmation and entry-analysis authority |
 
-12M regime → 6M context → 3M macro structure → Weekly direction → Daily context → 4H delivery/AMD → 1H liquidity → 15M structure → 5M refinement → 1M precision context.
+Hierarchy: 6M informs 3M; 3M informs 1W; 1W establishes directional bias; H4 determines whether a setup is actionable. A conflict between 1W and H4 results in WAIT.
 
-Weekly structure is authoritative. Lower timeframes are retained as evidence and can be reported as contradictions rather than silently overriding higher-timeframe structure.
+## Scope
 
-## Intelligence capabilities
+- EUR/USD only.
+- Deterministic structure, liquidity and price-delivery analysis.
+- Important US and Eurozone macroeconomic intelligence.
+- Independent historical research, replay, backtesting and performance validation.
+- Entry recommendation only; no order execution.
 
-1. Cross-timeframe agreement and contradiction analysis.
-2. Ordered event sequencing for liquidity, inducement, sweep, rejection, displacement, CHoCH/BOS, FVG/OB and subsequent reaction.
-3. Inducement investigation requiring internal-liquidity and structural context.
-4. Similarity-based historical analogue matching and conditional statistics.
-5. Macro surprise classification and macro-to-price reaction context.
-6. Fixed-horizon historical event studies.
-7. Evidence ledger linking observations to claims, methods, contradictions and invalidation.
-8. Evidence-based intelligence reports with competing hypotheses.
-9. OHLC/timeframe dataset integrity validation and research tests.
+## Explicit exclusions
 
-## Dashboard data architecture
+No charting subsystem, TradingView, Claude MCP, broker integration, OANDA, order placement, stop-loss, take-profit, position sizing, risk-limit or trade-management functionality, trading-session subsystem, separate volatility subsystem, 12M timeframe, or other instruments. No runtime, code, labels, databases or analytical-rule dependency on Henry's former SMC project.
 
-The live dashboard separates full-history structural intelligence from recent microstructure detail. The validated 2003→latest EUR/USD M1 history is reconstructed into all ten analysis timeframes in CI. A compact release artifact stores each timeframe's full-history state and bounded OHLC visualization tail, while the dashboard M1 window remains lightweight. This prevents partial 12M/6M/3M reconstruction from a 90-day slice.
+## Historical data
 
-The dashboard does not treat heuristic detector counts as predictive accuracy, and hypothesis outputs are presented as competing research hypotheses rather than ranked recommendations.
+Primary: public Dukascopy feed using `dukascopy-node`; AWS credentials are not required. HistData may be used as a separately identified comparison source. Never silently blend provider datasets. Every acquired dataset must carry provider, instrument, timeframe, UTC range, retrieval time, schema/version and SHA-256 provenance.
 
-## Output
+## Development status
 
-The system reports:
-
-- market state
-- timeframe structure
-- liquidity map
-- detected events and their sequence
-- macro context
-- historical analogues
-- competing hypotheses
-- supporting evidence
-- contradictions
-- invalidation conditions
-- unresolved questions
-
-A scenario is an investigation artifact, not an order or recommendation.
-
-## Explicitly excluded
-
-- live trading
-- paper trading
-- order placement
-- broker adapters
-- position management
-- automated execution
-
-## Research integrity
-
-Historical analysis must avoid lookahead. Confirmed candles are required for structural conclusions. In-sample evidence must be separated from out-of-sample evidence. Historical frequency is descriptive and is not treated as a prediction.
-
-No profitability claim is made without adequate out-of-sample evidence.
+This repository is the EFS migration baseline. The specification and interfaces are being established before full engine implementation. No empirical accuracy or profitability claim is made by passing software tests.
