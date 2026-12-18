@@ -1,4 +1,8 @@
-from efs.structure import Candle, confirmed_fractal_pivots, structural_break, Pivot
+import pytest
+
+from efs.structure import (
+    Candle, Pivot, classify_swings, confirmed_fractal_pivots, detect_breaks, structural_break,
+)
 
 
 def test_fractal_is_only_available_after_two_right_candles():
@@ -14,9 +18,40 @@ def test_fractal_is_only_available_after_two_right_candles():
     assert high.confirmed_at == "4"
 
 
-def test_structural_break_uses_close_not_wick():
+def test_structural_break_uses_close_and_never_preconfirmation_data():
     pivot = Pivot(1, "1", 1.2, "HIGH", "3")
     wick_only = Candle("4", 1.1, 1.21, 1.09, 1.19)
     close_break = Candle("5", 1.1, 1.22, 1.09, 1.21)
+    before_confirmation = Candle("2", 1.1, 1.22, 1.09, 1.21)
+    at_confirmation = Candle("3", 1.1, 1.22, 1.09, 1.21)
     assert not structural_break(wick_only, pivot, "up")
+    assert not structural_break(before_confirmation, pivot, "up")
+    assert not structural_break(at_confirmation, pivot, "up")
     assert structural_break(close_break, pivot, "up")
+
+
+def test_break_direction_must_match_pivot_type():
+    pivot = Pivot(1, "1", 1.2, "HIGH", "3")
+    candle = Candle("4", 1.1, 1.22, 1.09, 1.21)
+    assert not structural_break(candle, pivot, "down")
+
+
+def test_swing_classification_and_choch():
+    pivots = [
+        Pivot(2, "2", 1.2, "HIGH", "4"),
+        Pivot(5, "5", 1.1, "LOW", "7"),
+        Pivot(8, "8", 1.3, "HIGH", "10"),
+        Pivot(11, "11", 1.15, "LOW", "13"),
+    ]
+    labels = classify_swings(pivots)
+    assert [item.label for item in labels] == ["SH", "SL", "HH", "HL"]
+    candles = [Candle("14", 1.1, 1.16, 1.05, 1.04)]
+    events = detect_breaks(candles, pivots, established_direction="bullish")
+    assert len(events) == 1
+    assert events[0].kind == "CHoCH"
+    assert events[0].direction == "bearish"
+
+
+def test_invalid_ohlc_rejected():
+    with pytest.raises(ValueError):
+        Candle("1", 1.2, 1.1, 1.0, 1.15)
