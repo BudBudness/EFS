@@ -9,6 +9,7 @@ def test_aggregate_m1_to_h4_uses_first_open_extremes_and_last_close():
         Candle("2024-01-01T00:00:00Z", 1.10, 1.11, 1.09, 1.105),
         Candle("2024-01-01T00:01:00Z", 1.105, 1.12, 1.10, 1.115),
         Candle("2024-01-01T04:00:00Z", 1.115, 1.13, 1.11, 1.12),
+        Candle("2024-01-01T08:00:00Z", 1.12, 1.125, 1.115, 1.12),
     ]
     bars = aggregate_ohlc(candles, "H4")
     assert len(bars) == 2
