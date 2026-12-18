@@ -25,6 +25,7 @@ command -v node >/dev/null || { echo "ERROR: Node.js 20+ is required."; exit 1; 
 NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
 (( NODE_MAJOR >= 20 )) || { echo "ERROR: Node.js 20+ required; found $(node --version)."; exit 1; }
 command -v python >/dev/null || { echo "ERROR: Python 3.11+ is required."; exit 1; }
+python -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else "Python 3.11+ is required")'
 
 echo "Downloading EUR/USD M1 bid candles from Dukascopy."
 echo "Range: $FROM_DATE inclusive to $TO_DATE exclusive"
@@ -43,7 +44,6 @@ npx --yes dukascopy-node@1.52.0 \
   --batch-size 5 \
   --batch-pause 2000 \
   --retries 3 \
-  --retry-on-empty \
   --cache \
   --cache-path "$CACHE_DIR"
 
