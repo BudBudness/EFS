@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from typing import Sequence
 
-from .structure import Candle
+from .structure import Candle, candle_available_at
 
 
 SUPPORTED_TIMEFRAMES = {"H4", "1W", "3M", "6M"}
@@ -15,9 +15,15 @@ SUPPORTED_TIMEFRAMES = {"H4", "1W", "3M", "6M"}
 
 def _parse_utc(value: str) -> datetime:
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None or parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+    if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
         raise ValueError("timestamps must be timezone-aware UTC")
     return parsed.astimezone(timezone.utc)
+
+
+def _add_months(value: datetime, months: int) -> datetime:
+    month_index = value.year * 12 + value.month - 1 + months
+    year, month_zero = divmod(month_index, 12)
+    return datetime(year, month_zero + 1, 1, tzinfo=timezone.utc)
 
 
 def _period_key(timestamp: datetime, timeframe: str) -> tuple[int, ...]:
@@ -45,21 +51,40 @@ def _period_start(key: tuple[int, ...], timeframe: str) -> datetime:
     return datetime(year, month, 1, tzinfo=timezone.utc)
 
 
+def _period_end(start: datetime, timeframe: str) -> datetime:
+    if timeframe == "H4":
+        return start + timedelta(hours=4)
+    if timeframe == "1W":
+        return start + timedelta(days=7)
+    return _add_months(start, 3 if timeframe == "3M" else 6)
+
+
 def aggregate_ohlc(candles: Sequence[Candle], timeframe: str) -> list[Candle]:
-    """Aggregate ordered, unique UTC source candles without filling missing intervals."""
+    """Aggregate UTC source candles and omit any target period not yet fully closed."""
     if timeframe not in SUPPORTED_TIMEFRAMES:
         raise ValueError(f"unsupported canonical timeframe: {timeframe}")
-    parsed = [(_parse_utc(c.timestamp), c) for c in candles]
+    parsed = [(_parse_utc(c.timestamp), _parse_utc(candle_available_at(c)), c)
+              for c in candles]
     if any(parsed[i][0] >= parsed[i + 1][0] for i in range(len(parsed) - 1)):
         raise ValueError("source candles must be strictly increasing and unique")
+    if not parsed:
+        return []
+    as_of = max(item[1] for item in parsed)
     buckets: dict[tuple[int, ...], list[Candle]] = {}
-    for timestamp, candle in parsed:
+    for timestamp, _, candle in parsed:
         buckets.setdefault(_period_key(timestamp, timeframe), []).append(candle)
     result: list[Candle] = []
     for key, group in sorted(buckets.items()):
-        start = _period_start(key, timeframe).isoformat().replace("+00:00", "Z")
-        result.append(Candle(start, group[0].open, max(c.high for c in group),
-                             min(c.low for c in group), group[-1].close))
+        start = _period_start(key, timeframe)
+        end = _period_end(start, timeframe)
+        if end > as_of:
+            continue
+        start_text = start.isoformat().replace("+00:00", "Z")
+        end_text = end.isoformat().replace("+00:00", "Z")
+        result.append(Candle(
+            start_text, group[0].open, max(c.high for c in group),
+            min(c.low for c in group), group[-1].close, end_text
+        ))
     return result
 
 
