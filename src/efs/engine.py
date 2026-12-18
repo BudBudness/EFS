@@ -143,6 +143,7 @@ def detect_market_structure_shifts(structure: MarketStructure) -> list[MarketStr
                     _time_order(event.timestamp), event.pivot.index, event.pivot.kind,
                 ),
             )
+            matched_break = False
             for event in later_breaks:
                 identity = (
                     event.timestamp, event.direction, event.pivot.index, event.pivot.kind,
@@ -153,8 +154,9 @@ def detect_market_structure_shifts(structure: MarketStructure) -> list[MarketStr
                 shifts.append(MarketStructureShift(
                     event.timestamp, sweep.direction, sweep, displacement, event
                 ))
+                matched_break = True
                 break
-            if later_breaks:
+            if matched_break:
                 break
     return sorted(
         shifts,
