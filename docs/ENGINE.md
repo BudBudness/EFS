@@ -18,7 +18,7 @@
 
 The engine requires 6M, 3M, 1W and H4 candle series. 6M/3M are contextual; 1W is the directional authority; H4 determines whether the setup is actionable. BUY/SELL is rejected unless 1W and H4 agree. Missing canonical timeframe data raises an error instead of being treated as neutral.
 
-## Data integrity
+## Data acquisition and execution\n\n`scripts/acquire_dukascopy.sh FROM TO` invokes the pinned `dukascopy-node` 1.52.0 CLI for bid-side EUR/USD M1 candles, uses bounded batches, retries and a local cache, then validates the resulting CSV and writes a SHA-256 provenance manifest. `scripts/analyze_eurusd.py` derives the four canonical timeframes from that one M1 source and emits a JSON structural analysis. Raw datasets and generated reports are git-ignored.\n\n## Data integrity
 
 Canonical aggregation accepts strictly ordered, unique, timezone-aware UTC source candles. It does not synthesize missing bars. Dataset manifests require EUR/USD identity, provider, UTC range, retrieval time, schema version and SHA-256 digest. Macro events preserve source and availability timestamps; an event is invisible to historical analysis before its availability time.
 
