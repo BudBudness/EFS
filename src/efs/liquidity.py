@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Sequence
 
-from .structure import Candle, Pivot
+from .structure import Candle, Pivot, candle_available_at
 
 
 PIP_SIZE = 0.0001
@@ -69,12 +69,13 @@ def detect_sweeps(candles: Sequence[Candle], pools: Sequence[LiquidityPool]) -> 
     events: list[LiquiditySweep] = []
     for pool in pools:
         for candle in candles:
-            if candle.timestamp <= pool.formed_at:
+            available_at = candle_available_at(candle)
+            if available_at <= pool.formed_at:
                 continue
             if pool.kind == "BSL" and candle.high > pool.level and candle.close < pool.level:
-                events.append(LiquiditySweep(pool, candle.timestamp, "bearish",
+                events.append(LiquiditySweep(pool, available_at, "bearish",
                                              candle.high, candle.close))
             elif pool.kind == "SSL" and candle.low < pool.level and candle.close > pool.level:
-                events.append(LiquiditySweep(pool, candle.timestamp, "bullish",
+                events.append(LiquiditySweep(pool, available_at, "bullish",
                                              candle.low, candle.close))
     return events
