@@ -16,19 +16,31 @@ from efs.structure import Candle
 
 def load_m1(path: Path) -> list[Candle]:
     candles: list[Candle] = []
+    previous_opened: datetime | None = None
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         required = {"timestamp", "open", "high", "low", "close"}
         if not required.issubset(reader.fieldnames or []):
             raise ValueError(f"CSV must include {sorted(required)}")
-        for row in reader:
-            opened = datetime.fromisoformat(row["timestamp"])
-            available = (opened + timedelta(minutes=1)).astimezone(UTC)
-            candles.append(Candle(
-                row["timestamp"], float(row["open"]), float(row["high"]),
-                float(row["low"]), float(row["close"]),
-                available.isoformat().replace("+00:00", "Z"),
-            ))
+        for row_number, row in enumerate(reader, start=2):
+            try:
+                opened = datetime.fromisoformat(row["timestamp"])
+                if opened.utcoffset() is None:
+                    raise ValueError("timestamp must include a UTC offset")
+                opened = opened.astimezone(UTC)
+                if previous_opened is not None and opened <= previous_opened:
+                    raise ValueError("timestamps must be strictly increasing by UTC instant")
+                available = opened + timedelta(minutes=1)
+                candle = Candle(
+                    opened.isoformat().replace("+00:00", "Z"),
+                    float(row["open"]), float(row["high"]), float(row["low"]),
+                    float(row["close"]),
+                    available.isoformat().replace("+00:00", "Z"),
+                )
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"invalid M1 row {row_number}: {exc}") from exc
+            candles.append(candle)
+            previous_opened = opened
     if not candles:
         raise ValueError("M1 dataset is empty")
     return candles
