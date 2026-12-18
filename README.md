@@ -31,6 +31,16 @@ No charting subsystem, TradingView, Claude MCP, broker integration, OANDA, order
 
 Primary: public Dukascopy feed using `dukascopy-node`; AWS credentials are not required. HistData may be used as a separately identified comparison source. Never silently blend provider datasets. Every acquired dataset must carry provider, instrument, timeframe, UTC range, retrieval time, schema/version and SHA-256 provenance.
 
-## Development status
+## Implemented analytical core
 
-This repository is the EFS migration baseline. The specification and interfaces are being established before full engine implementation. No empirical accuracy or profitability claim is made by passing software tests.
+- Confirmed two-left/two-right fractal pivots with strict availability-time enforcement.
+- HH/HL/LH/LL swing classification and causal BOS/CHoCH transitions.
+- Equal-high/equal-low liquidity pools and reclaim-confirmed BSL/SSL sweeps.
+- Three-candle FVGs, median-body displacement and break-qualified order-block candidates.
+- UTC OHLC aggregation from a single source series into H4, 1W, 3M and 6M.
+- Timestamp-safe macro event records and historical decision-time filtering.
+- Multi-timeframe analysis orchestration with 1W/H4 directional authority and BUY/SELL/WAIT/NO TRADE resolution.
+
+## Development and validation status
+
+The deterministic analytical core and unit-test suite are under active implementation. Public Dukascopy download execution, full historical replay, independent expert labels, walk-forward testing and locked holdout validation have not yet been completed. Passing software tests does not establish analytical accuracy or profitability. See [the validation plan](docs/VALIDATION.md).
