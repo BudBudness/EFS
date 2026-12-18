@@ -45,7 +45,7 @@ def test_swing_classification_and_choch():
     ]
     labels = classify_swings(pivots)
     assert [item.label for item in labels] == ["SH", "SL", "HH", "HL"]
-    candles = [Candle("14", 1.1, 1.16, 1.11, 1.12)]
+    candles = [Candle("14", 1.1, 1.16, 1.09, 1.12)]
     events = detect_breaks(candles, pivots, established_direction="bullish")
     assert len(events) == 1
     assert events[0].kind == "CHoCH"
