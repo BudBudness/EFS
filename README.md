@@ -31,6 +31,8 @@ No charting subsystem, TradingView, Claude MCP, broker integration, OANDA, order
 
 Primary: public Dukascopy feed using `dukascopy-node`; AWS credentials are not required. HistData may be used as a separately identified comparison source. Never silently blend provider datasets. Every acquired dataset must carry provider, instrument, timeframe, UTC range, retrieval time, schema/version and SHA-256 provenance.
 
+Acquire a bounded M1 range with `bash scripts/acquire_dukascopy.sh YYYY-MM-DD YYYY-MM-DD` (end date exclusive). Validate and analyze it with `python scripts/analyze_eurusd.py data/raw/dukascopy/eurusd-m1-bid-START-END.csv --output reports/generated/analysis.json`.
+
 ## Implemented analytical core
 
 - Confirmed two-left/two-right fractal pivots with strict availability-time enforcement.
