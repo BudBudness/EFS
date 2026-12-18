@@ -78,7 +78,7 @@ def detect_displacements(candles: Sequence[Candle], lookback: int = 20,
 
 def identify_order_blocks(candles: Sequence[Candle],
                           displacements: Sequence[Displacement]) -> list[OrderBlock]:
-    """Return the nearest prior opposing candle; caller must supply break-qualified displacement."""
+    """Return the nearest prior opposing candle only for break-qualified displacement."""
     blocks: list[OrderBlock] = []
     for event in displacements:
         for i in range(event.index - 1, -1, -1):
