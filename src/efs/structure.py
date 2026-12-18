@@ -3,12 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Sequence
 
 
 def _time_order(value: str) -> tuple[int, object]:
-    """Compare ISO timestamps lexically and numeric test timestamps numerically."""
-    return (0, int(value)) if value.isdigit() else (1, value)
+    """Compare numeric fixtures and real ISO timestamps by actual time."""
+    if value.isdigit():
+        return (0, int(value))
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return (1, parsed.timestamp())
+    except ValueError:
+        return (2, value)
+
+
+def candle_available_at(candle: "Candle") -> str:
+    """Return when a candle became knowable, falling back for legacy test fixtures."""
+    return candle.available_at or candle.timestamp
 
 
 @dataclass(frozen=True)
@@ -18,6 +30,7 @@ class Candle:
     high: float
     low: float
     close: float
+    available_at: str | None = None
 
     def __post_init__(self) -> None:
         if not self.timestamp:
@@ -26,6 +39,10 @@ class Candle:
             raise ValueError("OHLC values are inconsistent")
         if self.low > self.high:
             raise ValueError("low must not exceed high")
+        if self.available_at is not None and (
+            _time_order(self.available_at) <= _time_order(self.timestamp)
+        ):
+            raise ValueError("available_at must be after candle open timestamp")
 
 
 @dataclass(frozen=True)
@@ -61,18 +78,19 @@ class StructureBreak:
 
 
 def confirmed_fractal_pivots(candles: Sequence[Candle]) -> list[Pivot]:
-    """Find strict 2-left/2-right fractals, available after the second right close."""
+    """Find strict 2-left/2-right fractals; availability begins after the second right close."""
     pivots: list[Pivot] = []
     for i in range(2, len(candles) - 2):
         window = candles[i - 2 : i + 3]
         candidate = candles[i]
         others = [c for j, c in enumerate(window) if j != 2]
+        confirmation_time = candle_available_at(candles[i + 2])
         if candidate.high > max(c.high for c in others):
             pivots.append(Pivot(i, candidate.timestamp, candidate.high, "HIGH",
-                                candles[i + 2].timestamp))
+                                confirmation_time))
         if candidate.low < min(c.low for c in others):
             pivots.append(Pivot(i, candidate.timestamp, candidate.low, "LOW",
-                                candles[i + 2].timestamp))
+                                confirmation_time))
     return sorted(pivots, key=lambda p: (p.index, p.kind))
 
 
@@ -80,7 +98,7 @@ def structural_break(candle: Candle, pivot: Pivot, direction: str) -> bool:
     """Require a completed close strictly after pivot availability; wicks do not count."""
     if direction not in {"up", "down"}:
         raise ValueError("direction must be 'up' or 'down'")
-    if _time_order(candle.timestamp) <= _time_order(pivot.confirmed_at):
+    if _time_order(candle_available_at(candle)) <= _time_order(pivot.confirmed_at):
         return False
     if direction == "up":
         return pivot.kind == "HIGH" and candle.close > pivot.price
@@ -125,7 +143,7 @@ def detect_breaks(candles: Sequence[Candle], pivots: Sequence[Pivot],
             event_direction = "bullish" if bullish else "bearish"
             reversal = active_direction is not None and active_direction != event_direction
             events.append(StructureBreak(
-                candle.timestamp, event_direction, pivot, candle.close,
+                candle_available_at(candle), event_direction, pivot, candle.close,
                 "CHoCH" if reversal else "BOS"
             ))
             active_direction = event_direction
