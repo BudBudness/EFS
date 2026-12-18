@@ -1,4 +1,4 @@
-"""Deterministic multi-timeframe EFS analysis orchestration."""
+""""Deterministic multi-timeframe EFS analysis orchestration."""
 
 from __future__ import annotations
 
@@ -113,29 +113,56 @@ def analyze_timeframe(candles: Sequence[Candle], timeframe: Timeframe) -> Market
 
 
 def detect_market_structure_shifts(structure: MarketStructure) -> list[MarketStructureShift]:
-    """MSS = sweep, earliest same-direction displacement, then close-break."""
+    """Return one MSS per distinct structural break, not one per matching liquidity sweep.
+
+    A break can be supported by several earlier sweeps. Keep the earliest causal
+    sweep/displacement chain for that break; retain separate breaks of distinct pivots.
+    """
     shifts: list[MarketStructureShift] = []
-    for sweep in structure.sweeps:
+    seen_breaks: set[tuple[str, str, int, str]] = set()
+    ordered_sweeps = sorted(
+        structure.sweeps,
+        key=lambda item: (
+            _time_order(item.timestamp), item.pool.kind, item.pool.level,
+            item.pool.pivot_indices,
+        ),
+    )
+    for sweep in ordered_sweeps:
         candidates = sorted(
             (event for event in structure.displacements
              if event.direction == sweep.direction
              and _time_order(event.timestamp) >= _time_order(sweep.timestamp)),
-            key=lambda event: _time_order(event.timestamp),
+            key=lambda event: (_time_order(event.timestamp), event.index),
         )
         for displacement in candidates:
             later_breaks = sorted(
                 (event for event in structure.breaks
                  if event.direction == sweep.direction
                  and _time_order(event.timestamp) >= _time_order(displacement.timestamp)),
-                key=lambda event: _time_order(event.timestamp),
+                key=lambda event: (
+                    _time_order(event.timestamp), event.pivot.index, event.pivot.kind,
+                ),
             )
-            if later_breaks:
-                event = later_breaks[0]
+            for event in later_breaks:
+                identity = (
+                    event.timestamp, event.direction, event.pivot.index, event.pivot.kind,
+                )
+                if identity in seen_breaks:
+                    continue
+                seen_breaks.add(identity)
                 shifts.append(MarketStructureShift(
                     event.timestamp, sweep.direction, sweep, displacement, event
                 ))
                 break
-    return sorted(shifts, key=lambda item: _time_order(item.timestamp))
+            if later_breaks:
+                break
+    return sorted(
+        shifts,
+        key=lambda item: (
+            _time_order(item.timestamp), item.structural_break.pivot.index,
+            item.structural_break.pivot.kind,
+        ),
+    )
 
 
 def analyze_market(candles_by_timeframe: Mapping[str | Timeframe, Sequence[Candle]]) -> MarketAnalysis:
@@ -186,3 +213,4 @@ def analyze_market(candles_by_timeframe: Mapping[str | Timeframe, Sequence[Candl
         )
     decision = evaluate_entry(weekly, h4, setup_valid, zone, rationale)
     return MarketAnalysis(structures, decision, higher_alignment)
+"
