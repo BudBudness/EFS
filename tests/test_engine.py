@@ -98,7 +98,6 @@ def test_market_structure_shifts_preserve_distinct_pivots_broken_on_same_candle(
     second = Pivot(2, "2", 1.2, "HIGH", "3")
     pool = LiquidityPool("SSL", 1.0, (1, 2), "3", 2.0)
     first_sweep = LiquiditySweep(pool, "4", "bullish", 0.99, 1.01)
-    second_sweep = LiquiditySweep(pool, "4", "bullish", 0.99, 1.01)
     displacement = Displacement(5, "5", "bullish", 0.01, 0.002, 5.0)
     breaks = (
         StructureBreak("6", "bullish", first, 1.21, "BOS"),
