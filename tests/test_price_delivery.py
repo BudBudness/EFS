@@ -35,7 +35,7 @@ def test_order_block_is_last_opposing_candle_before_displacement():
         Candle("1", 1.0, 1.01, 0.99, 1.005),
         Candle("2", 1.005, 1.02, 1.0, 1.018),
     ]
-    event = Displacement(2, "2", "bullish", 0.013, 0.001, 13.0)
+    event = Displacement(2, "2", "bullish", 0.013, 0.001, 13.0, True)
     blocks = identify_order_blocks(candles, [event])
     assert len(blocks) == 1
     assert blocks[0].candle_index == 0
