@@ -1,4 +1,6 @@
-"""Deterministic confirmed-fractal and structural-break primitives."""
+"""Deterministic, availability-aware EUR/USD market structure primitives."""
+
+from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Sequence
@@ -12,6 +14,14 @@ class Candle:
     low: float
     close: float
 
+    def __post_init__(self) -> None:
+        if not self.timestamp:
+            raise ValueError("timestamp is required")
+        if self.low > min(self.open, self.close) or self.high < max(self.open, self.close):
+            raise ValueError("OHLC values are inconsistent")
+        if self.low > self.high:
+            raise ValueError("low must not exceed high")
+
 
 @dataclass(frozen=True)
 class Pivot:
@@ -21,24 +31,96 @@ class Pivot:
     kind: str
     confirmed_at: str
 
+    def __post_init__(self) -> None:
+        if self.kind not in {"HIGH", "LOW"}:
+            raise ValueError("pivot kind must be HIGH or LOW")
+        if self.index < 0 or not self.timestamp or not self.confirmed_at:
+            raise ValueError("pivot index and timestamps are required")
+        if self.confirmed_at < self.timestamp:
+            raise ValueError("pivot cannot be confirmed before its occurrence")
+
+
+@dataclass(frozen=True)
+class StructureLabel:
+    pivot: Pivot
+    label: str
+
+
+@dataclass(frozen=True)
+class StructureBreak:
+    timestamp: str
+    direction: str
+    pivot: Pivot
+    close: float
+    kind: str
+
 
 def confirmed_fractal_pivots(candles: Sequence[Candle]) -> list[Pivot]:
-    """Find 2-left/2-right pivots; availability begins at the second right close."""
+    """Find strict 2-left/2-right fractals, available after the second right close."""
     pivots: list[Pivot] = []
     for i in range(2, len(candles) - 2):
         window = candles[i - 2 : i + 3]
-        c = candles[i]
-        if c.high > max(x.high for j, x in enumerate(window) if j != 2):
-            pivots.append(Pivot(i, c.timestamp, c.high, "HIGH", candles[i + 2].timestamp))
-        if c.low < min(x.low for j, x in enumerate(window) if j != 2):
-            pivots.append(Pivot(i, c.timestamp, c.low, "LOW", candles[i + 2].timestamp))
+        candidate = candles[i]
+        others = [c for j, c in enumerate(window) if j != 2]
+        if candidate.high > max(c.high for c in others):
+            pivots.append(Pivot(i, candidate.timestamp, candidate.high, "HIGH",
+                                candles[i + 2].timestamp))
+        if candidate.low < min(c.low for c in others):
+            pivots.append(Pivot(i, candidate.timestamp, candidate.low, "LOW",
+                                candles[i + 2].timestamp))
     return sorted(pivots, key=lambda p: (p.index, p.kind))
 
 
 def structural_break(candle: Candle, pivot: Pivot, direction: str) -> bool:
-    """A structural break requires a completed close beyond a confirmed pivot."""
+    """Require a completed close strictly after pivot availability; wicks do not count."""
+    if direction not in {"up", "down"}:
+        raise ValueError("direction must be 'up' or 'down'")
+    if candle.timestamp <= pivot.confirmed_at:
+        return False
     if direction == "up":
-        return candle.close > pivot.price
-    if direction == "down":
-        return candle.close < pivot.price
-    raise ValueError("direction must be 'up' or 'down'")
+        return pivot.kind == "HIGH" and candle.close > pivot.price
+    return pivot.kind == "LOW" and candle.close < pivot.price
+
+
+def classify_swings(pivots: Sequence[Pivot]) -> list[StructureLabel]:
+    """Classify each confirmed swing against the previous swing of the same kind."""
+    previous: dict[str, float] = {}
+    result: list[StructureLabel] = []
+    for pivot in sorted(pivots, key=lambda p: (p.confirmed_at, p.index, p.kind)):
+        prior = previous.get(pivot.kind)
+        if prior is None:
+            label = "SH" if pivot.kind == "HIGH" else "SL"
+        elif pivot.kind == "HIGH":
+            label = "HH" if pivot.price > prior else "LH" if pivot.price < prior else "EH"
+        else:
+            label = "LL" if pivot.price < prior else "HL" if pivot.price > prior else "EL"
+        result.append(StructureLabel(pivot, label))
+        previous[pivot.kind] = pivot.price
+    return result
+
+
+def detect_breaks(candles: Sequence[Candle], pivots: Sequence[Pivot],
+                  established_direction: str | None = None) -> list[StructureBreak]:
+    """Detect first close-through per pivot; direction labels are BOS or CHoCH."""
+    if established_direction not in {None, "bullish", "bearish"}:
+        raise ValueError("established_direction must be bullish, bearish, or None")
+    events: list[StructureBreak] = []
+    used: set[tuple[int, str]] = set()
+    for candle in candles:
+        for pivot in pivots:
+            key = (pivot.index, pivot.kind)
+            if key in used:
+                continue
+            direction = "up" if pivot.kind == "HIGH" else "down"
+            if structural_break(candle, pivot, direction):
+                bullish = direction == "up"
+                reversal = established_direction is not None and (
+                    (established_direction == "bearish" and bullish)
+                    or (established_direction == "bullish" and not bullish)
+                )
+                events.append(StructureBreak(
+                    candle.timestamp, "bullish" if bullish else "bearish",
+                    pivot, candle.close, "CHoCH" if reversal else "BOS"
+                ))
+                used.add(key)
+    return events
