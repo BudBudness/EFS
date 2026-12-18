@@ -50,13 +50,13 @@ def evaluate_entry(
     thesis_invalidated: bool = False,
 ) -> EntryDecision:
     """Resolve the approved BUY/SELL/WAIT/NO TRADE vocabulary deterministically."""
-    if thesis_invalidated:
-        return EntryDecision(Recommendation.NO_TRADE, None,
-                             ("Analytical thesis invalidated.",), weekly_bias, h4_direction)
     if weekly_bias not in {"bullish", "bearish", "neutral", "unknown"}:
         raise ValueError("invalid weekly bias")
     if h4_direction not in {"bullish", "bearish", "neutral", "unknown"}:
         raise ValueError("invalid H4 direction")
+    if thesis_invalidated:
+        return EntryDecision(Recommendation.NO_TRADE, None,
+                             ("Analytical thesis invalidated.",), weekly_bias, h4_direction)
     if weekly_bias != h4_direction or weekly_bias in {"neutral", "unknown"}:
         return EntryDecision(Recommendation.WAIT, None,
                              ("1W and H4 authority are not directionally aligned.",),
