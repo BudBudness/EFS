@@ -23,7 +23,7 @@ Do not tune against the locked holdout. Preserve a decision-time information bou
 
 These are analytical quality targets, not return or profitability guarantees.
 
-## Evidence requirements
+## Implemented validation tooling\n\n`efs.validation.classification_report` computes a fixed four-class confusion matrix, per-class precision/recall/F1, accuracy and Cohen's kappa from chronologically ordered independent labels. `deterministic_replay` checks exact output reproducibility. These functions are measurement tooling only; no expert-labelled dataset or measured EFS accuracy result is currently present.\n\n## Evidence requirements
 Versioned raw data, provider provenance, UTC timestamps, checksums, data-quality reports, frozen rulebook/configuration, independent reference labels, confusion matrices, precision/recall, agreement statistics, error taxonomy, out-of-sample reports and walk-forward results.
 
 ## Data providers
