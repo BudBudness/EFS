@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import runpy
-from pathlib import Path
-
 import pytest
+from pathlib import Path
 
 
 load_m1 = runpy.run_path("scripts/analyze_eurusd.py")["load_m1"]
