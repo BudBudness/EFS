@@ -66,7 +66,7 @@ def test_pivot_confirmation_uses_right_candle_close_availability():
     ]
     high = next(p for p in confirmed_fractal_pivots(candles) if p.kind == "HIGH")
     assert high.confirmed_at == "5"
-    at_confirmation = Candle("4", 1, 1.3, 0.9, 1.25, "5")
-    after_confirmation = Candle("6", 1, 1.3, 0.9, 1.25, "7")
+    at_confirmation = Candle("4", 1, 6, 0.9, 5.5, "5")
+    after_confirmation = Candle("6", 1, 6, 0.9, 5.5, "7")
     assert not structural_break(at_confirmation, high, "up")
     assert structural_break(after_confirmation, high, "up")
