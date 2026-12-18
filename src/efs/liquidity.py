@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 from .structure import Candle, Pivot, candle_available_at
-
 
 PIP_SIZE = 0.0001
 

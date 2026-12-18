@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Sequence
 
 
 def _time_order(value: str) -> tuple[int, object]:
@@ -12,13 +12,13 @@ def _time_order(value: str) -> tuple[int, object]:
     if value.isdigit():
         return (0, int(value))
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
         return (1, parsed.timestamp())
     except ValueError:
         return (2, value)
 
 
-def candle_available_at(candle: "Candle") -> str:
+def candle_available_at(candle: Candle) -> str:
     """Return when a candle became knowable, falling back for legacy test fixtures."""
     return candle.available_at or candle.timestamp
 

@@ -2,28 +2,27 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
-from typing import Sequence
 
 from .structure import Candle, candle_available_at
-
 
 SUPPORTED_TIMEFRAMES = {"H4", "1W", "3M", "6M"}
 
 
 def _parse_utc(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    parsed = datetime.fromisoformat(value)
     if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
         raise ValueError("timestamps must be timezone-aware UTC")
-    return parsed.astimezone(timezone.utc)
+    return parsed.astimezone(UTC)
 
 
 def _add_months(value: datetime, months: int) -> datetime:
     month_index = value.year * 12 + value.month - 1 + months
     year, month_zero = divmod(month_index, 12)
-    return datetime(year, month_zero + 1, 1, tzinfo=timezone.utc)
+    return datetime(year, month_zero + 1, 1, tzinfo=UTC)
 
 
 def _period_key(timestamp: datetime, timeframe: str) -> tuple[int, ...]:
@@ -42,13 +41,13 @@ def _period_key(timestamp: datetime, timeframe: str) -> tuple[int, ...]:
 def _period_start(key: tuple[int, ...], timeframe: str) -> datetime:
     if timeframe == "H4":
         year, month, day, block = key
-        return datetime(year, month, day, block * 4, tzinfo=timezone.utc)
+        return datetime(year, month, day, block * 4, tzinfo=UTC)
     if timeframe == "1W":
         year, week = key
-        return datetime.fromisocalendar(year, week, 1).replace(tzinfo=timezone.utc)
+        return datetime.fromisocalendar(year, week, 1).replace(tzinfo=UTC)
     year, block = key
     month = block * (3 if timeframe == "3M" else 6) + 1
-    return datetime(year, month, 1, tzinfo=timezone.utc)
+    return datetime(year, month, 1, tzinfo=UTC)
 
 
 def _period_end(start: datetime, timeframe: str) -> datetime:

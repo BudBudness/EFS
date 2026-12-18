@@ -1,7 +1,12 @@
 import pytest
 
 from efs.structure import (
-    Candle, Pivot, classify_swings, confirmed_fractal_pivots, detect_breaks, structural_break,
+    Candle,
+    Pivot,
+    classify_swings,
+    confirmed_fractal_pivots,
+    detect_breaks,
+    structural_break,
 )
 
 

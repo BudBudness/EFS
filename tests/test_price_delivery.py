@@ -1,10 +1,13 @@
 import pytest
 
 from efs.price_delivery import (
-    dealing_range, detect_displacements, fair_value_gaps, identify_order_blocks,
+    Displacement,
+    dealing_range,
+    detect_displacements,
+    fair_value_gaps,
+    identify_order_blocks,
 )
 from efs.structure import Candle
-from efs.price_delivery import Displacement
 
 
 def test_bullish_and_bearish_fair_value_gaps():

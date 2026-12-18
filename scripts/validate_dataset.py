@@ -6,7 +6,7 @@ from __future__ import annotations
 import csv
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from efs.ingestion import DatasetManifest, content_sha256
@@ -28,10 +28,10 @@ def main() -> int:
             raise SystemExit(f"invalid CSV header; required columns: {sorted(required)}")
         for row in reader:
             stamp = row["timestamp"]
-            candle = Candle(stamp, float(row["open"]), float(row["high"]),
+            Candle(stamp, float(row["open"]), float(row["high"]),
                             float(row["low"]), float(row["close"]))
-            instant = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-            if instant.tzinfo is None or instant.utcoffset() != timezone.utc.utcoffset(instant):
+            instant = datetime.fromisoformat(stamp)
+            if instant.tzinfo is None or instant.utcoffset() != UTC.utcoffset(instant):
                 raise SystemExit(f"non-UTC timestamp at row {count + 2}: {stamp}")
             if previous is not None and instant <= previous:
                 raise SystemExit(f"duplicate or unordered timestamp at row {count + 2}: {stamp}")
@@ -41,7 +41,7 @@ def main() -> int:
             count += 1
     if count == 0 or first is None or last is None:
         raise SystemExit("dataset contains no candle rows")
-    retrieved = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    retrieved = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     manifest = DatasetManifest(
         provider="Dukascopy public feed via dukascopy-node",
         instrument="EUR/USD",

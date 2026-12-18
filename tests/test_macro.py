@@ -1,5 +1,8 @@
 from efs.macro import (
-    EventImportance, MacroEvent, actionable_macro_context, events_known_at,
+    EventImportance,
+    MacroEvent,
+    actionable_macro_context,
+    events_known_at,
 )
 
 

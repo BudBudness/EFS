@@ -34,9 +34,9 @@ def test_timeframe_analysis_rejects_unordered_candles():
 
 def test_market_structure_shift_requires_combined_evidence():
     from efs.engine import MarketStructure
-    from efs.structure import Pivot, StructureBreak
     from efs.liquidity import LiquidityPool, LiquiditySweep
     from efs.price_delivery import Displacement
+    from efs.structure import Pivot, StructureBreak
 
     pivot = Pivot(1, "1", 1.1, "HIGH", "3")
     pool = LiquidityPool("SSL", 1.0, (1, 2), "3", 2.0)
@@ -53,8 +53,9 @@ def test_market_structure_shift_requires_combined_evidence():
 
 def test_full_hierarchy_requires_all_canonical_timeframes_and_waits_without_structure():
     import pytest
-    from efs.engine import analyze_market
+
     from efs.decisions import Recommendation
+    from efs.engine import analyze_market
 
     candles = [
         Candle(str(i), 1.0, 1.01, 0.99, 1.0)

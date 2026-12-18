@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from math import isclose
-from typing import Sequence
 
 from .decisions import Recommendation
-
 
 LABELS = tuple(item.value for item in Recommendation)
 

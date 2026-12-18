@@ -2,18 +2,28 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Mapping, Sequence
 
 from .decisions import EntryDecision, evaluate_entry
 from .liquidity import LiquidityPool, LiquiditySweep, detect_sweeps, equal_high_low_pools
 from .price_delivery import (
-    Displacement, FairValueGap, OrderBlock, detect_displacements, fair_value_gaps,
+    Displacement,
+    FairValueGap,
+    OrderBlock,
+    detect_displacements,
+    fair_value_gaps,
     identify_order_blocks,
 )
 from .structure import (
-    Candle, Pivot, StructureBreak, StructureLabel, _time_order, classify_swings,
-    confirmed_fractal_pivots, detect_breaks,
+    Candle,
+    Pivot,
+    StructureBreak,
+    StructureLabel,
+    _time_order,
+    classify_swings,
+    confirmed_fractal_pivots,
+    detect_breaks,
 )
 from .timeframes import CANONICAL_HIERARCHY, Timeframe
 

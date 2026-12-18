@@ -1,4 +1,5 @@
 import pytest
+
 from efs.decisions import EntryDecision, Recommendation
 
 
