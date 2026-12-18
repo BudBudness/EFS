@@ -1,4 +1,4 @@
-""""Deterministic multi-timeframe EFS analysis orchestration."""
+"""Deterministic multi-timeframe EFS analysis orchestration."""
 
 from __future__ import annotations
 
