@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from efs.engine import analyze_market, detect_market_structure_shifts
@@ -22,9 +23,12 @@ def load_m1(path: Path) -> list[Candle]:
         if not required.issubset(reader.fieldnames or []):
             raise ValueError(f"CSV must include {sorted(required)}")
         for row in reader:
+            opened = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+            available = (opened + timedelta(minutes=1)).astimezone(timezone.utc)
             candles.append(Candle(
                 row["timestamp"], float(row["open"]), float(row["high"]),
                 float(row["low"]), float(row["close"]),
+                available.isoformat().replace("+00:00", "Z"),
             ))
     if not candles:
         raise ValueError("M1 dataset is empty")
