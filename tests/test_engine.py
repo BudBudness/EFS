@@ -50,3 +50,18 @@ def test_market_structure_shift_requires_combined_evidence():
     shifts = detect_market_structure_shifts(structure)
     assert len(shifts) == 1
     assert shifts[0].timestamp == "6"
+
+def test_full_hierarchy_requires_all_canonical_timeframes_and_waits_without_structure():
+    import pytest
+    from efs.engine import analyze_market
+    from efs.decisions import Recommendation
+
+    candles = [
+        Candle(str(i), 1.0, 1.01, 0.99, 1.0)
+        for i in range(6)
+    ]
+    with pytest.raises(ValueError):
+        analyze_market({"1W": candles, "H4": candles})
+    result = analyze_market({"6M": candles, "3M": candles, "1W": candles, "H4": candles})
+    assert result.decision.recommendation == Recommendation.WAIT
+    assert result.higher_timeframe_alignment == "insufficient"
