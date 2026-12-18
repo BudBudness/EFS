@@ -6,6 +6,11 @@ from dataclasses import dataclass
 from typing import Sequence
 
 
+def _time_order(value: str) -> tuple[int, object]:
+    """Compare ISO timestamps lexically and numeric test timestamps numerically."""
+    return (0, int(value)) if value.isdigit() else (1, value)
+
+
 @dataclass(frozen=True)
 class Candle:
     timestamp: str
@@ -83,7 +88,7 @@ def structural_break(candle: Candle, pivot: Pivot, direction: str) -> bool:
 
 
 def classify_swings(pivots: Sequence[Pivot]) -> list[StructureLabel]:
-    """Classify each confirmed swing against the previous swing of the same kind."""
+    """Classify each swing against the preceding confirmed swing of the same type."""
     previous: dict[str, float] = {}
     result: list[StructureLabel] = []
     for pivot in sorted(pivots, key=lambda p: (p.index, p.kind)):
@@ -101,7 +106,7 @@ def classify_swings(pivots: Sequence[Pivot]) -> list[StructureLabel]:
 
 def detect_breaks(candles: Sequence[Candle], pivots: Sequence[Pivot],
                   established_direction: str | None = None) -> list[StructureBreak]:
-    """Detect first close-through per pivot; direction labels are BOS or CHoCH."""
+    """Detect first close-through per pivot; classify opposing breaks as CHoCH."""
     if established_direction not in {None, "bullish", "bearish"}:
         raise ValueError("established_direction must be bullish, bearish, or None")
     events: list[StructureBreak] = []
