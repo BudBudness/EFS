@@ -24,7 +24,7 @@ def load_m1(path: Path) -> list[Candle]:
             raise ValueError(f"CSV must include {sorted(required)}")
         for row_number, row in enumerate(reader, start=2):
             try:
-                opened = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+                opened = datetime.fromisoformat(row["timestamp"])
                 if opened.utcoffset() is None:
                     raise ValueError("timestamp must include a UTC offset")
                 opened = opened.astimezone(UTC)
