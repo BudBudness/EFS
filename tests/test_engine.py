@@ -106,7 +106,7 @@ def test_market_structure_shifts_preserve_distinct_pivots_broken_on_same_candle(
     )
     structure = MarketStructure(
         Timeframe.FOUR_HOUR, "bullish", (first, second), (), breaks, (pool,),
-        (first_sweep, second_sweep), (), (displacement,)
+        (first_sweep,), (), (displacement,)
     )
 
     shifts = detect_market_structure_shifts(structure)
