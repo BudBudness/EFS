@@ -215,4 +215,3 @@ def analyze_market(candles_by_timeframe: Mapping[str | Timeframe, Sequence[Candl
         )
     decision = evaluate_entry(weekly, h4, setup_valid, zone, rationale)
     return MarketAnalysis(structures, decision, higher_alignment)
-"
