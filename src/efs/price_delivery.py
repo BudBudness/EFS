@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from statistics import median
 from typing import Sequence
 
-from .structure import Candle
+from .structure import Candle, candle_available_at
 
 
 @dataclass(frozen=True)
@@ -51,10 +51,10 @@ def fair_value_gaps(candles: Sequence[Candle]) -> list[FairValueGap]:
         first, third = candles[i - 2], candles[i]
         if first.high < third.low:
             gaps.append(FairValueGap("bullish", first.high, third.low,
-                                     third.timestamp, i - 2, i))
+                                     candle_available_at(third), i - 2, i))
         elif first.low > third.high:
             gaps.append(FairValueGap("bearish", third.high, first.low,
-                                     third.timestamp, i - 2, i))
+                                     candle_available_at(third), i - 2, i))
     return gaps
 
 
@@ -70,7 +70,7 @@ def detect_displacements(candles: Sequence[Candle], lookback: int = 20,
         body = abs(candles[i].close - candles[i].open)
         if baseline > 0 and body >= threshold * baseline:
             result.append(Displacement(
-                i, candles[i].timestamp,
+                i, candle_available_at(candles[i]),
                 "bullish" if candles[i].close > candles[i].open else "bearish",
                 body, baseline, body / baseline
             ))
