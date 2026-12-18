@@ -103,24 +103,29 @@ def analyze_timeframe(candles: Sequence[Candle], timeframe: Timeframe) -> Market
 
 
 def detect_market_structure_shifts(structure: MarketStructure) -> list[MarketStructureShift]:
-    """MSS = sweep, same-direction displacement, then same-direction close break."""
+    """MSS = sweep, earliest same-direction displacement, then close-break."""
     shifts: list[MarketStructureShift] = []
     for sweep in structure.sweeps:
-        for displacement in structure.displacements:
-            if displacement.direction != sweep.direction:
-                continue
-            if _time_order(displacement.timestamp) < _time_order(sweep.timestamp):
-                continue
-            for event in structure.breaks:
-                if event.direction != sweep.direction:
-                    continue
-                if _time_order(event.timestamp) < _time_order(displacement.timestamp):
-                    continue
+        candidates = sorted(
+            (event for event in structure.displacements
+             if event.direction == sweep.direction
+             and _time_order(event.timestamp) >= _time_order(sweep.timestamp)),
+            key=lambda event: _time_order(event.timestamp),
+        )
+        for displacement in candidates:
+            later_breaks = sorted(
+                (event for event in structure.breaks
+                 if event.direction == sweep.direction
+                 and _time_order(event.timestamp) >= _time_order(displacement.timestamp)),
+                key=lambda event: _time_order(event.timestamp),
+            )
+            if later_breaks:
+                event = later_breaks[0]
                 shifts.append(MarketStructureShift(
                     event.timestamp, sweep.direction, sweep, displacement, event
                 ))
                 break
-    return shifts
+    return sorted(shifts, key=lambda item: _time_order(item.timestamp))
 
 
 def analyze_market(candles_by_timeframe: Mapping[str | Timeframe, Sequence[Candle]]) -> MarketAnalysis:
