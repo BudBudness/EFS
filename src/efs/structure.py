@@ -36,7 +36,7 @@ class Pivot:
             raise ValueError("pivot kind must be HIGH or LOW")
         if self.index < 0 or not self.timestamp or not self.confirmed_at:
             raise ValueError("pivot index and timestamps are required")
-        if self.confirmed_at < self.timestamp:
+        if _time_order(self.confirmed_at) < _time_order(self.timestamp):
             raise ValueError("pivot cannot be confirmed before its occurrence")
 
 
@@ -75,7 +75,7 @@ def structural_break(candle: Candle, pivot: Pivot, direction: str) -> bool:
     """Require a completed close strictly after pivot availability; wicks do not count."""
     if direction not in {"up", "down"}:
         raise ValueError("direction must be 'up' or 'down'")
-    if candle.timestamp <= pivot.confirmed_at:
+    if _time_order(candle.timestamp) <= _time_order(pivot.confirmed_at):
         return False
     if direction == "up":
         return pivot.kind == "HIGH" and candle.close > pivot.price
@@ -86,7 +86,7 @@ def classify_swings(pivots: Sequence[Pivot]) -> list[StructureLabel]:
     """Classify each confirmed swing against the previous swing of the same kind."""
     previous: dict[str, float] = {}
     result: list[StructureLabel] = []
-    for pivot in sorted(pivots, key=lambda p: (p.confirmed_at, p.index, p.kind)):
+    for pivot in sorted(pivots, key=lambda p: (p.index, p.kind)):
         prior = previous.get(pivot.kind)
         if prior is None:
             label = "SH" if pivot.kind == "HIGH" else "SL"
