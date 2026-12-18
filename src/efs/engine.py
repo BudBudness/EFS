@@ -155,7 +155,6 @@ def detect_market_structure_shifts(structure: MarketStructure) -> list[MarketStr
                     event.timestamp, sweep.direction, sweep, displacement, event
                 ))
                 matched_break = True
-                break
             if matched_break:
                 break
     return sorted(
