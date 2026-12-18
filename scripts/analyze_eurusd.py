@@ -55,7 +55,16 @@ def main() -> int:
             "candles": len(series[timeframe.value]),
             "confirmed_pivots": len(structure.pivots),
             "structural_breaks": [
-                {"timestamp": event.timestamp, "direction": event.direction, "kind": event.kind}
+                {
+                    "timestamp": event.timestamp,
+                    "direction": event.direction,
+                    "kind": event.kind,
+                    "pivot_index": event.pivot.index,
+                    "pivot_timestamp": event.pivot.timestamp,
+                    "pivot_kind": event.pivot.kind,
+                    "pivot_price": event.pivot.price,
+                    "close": event.close,
+                }
                 for event in structure.breaks
             ],
             "liquidity_pools": len(structure.liquidity_pools),
