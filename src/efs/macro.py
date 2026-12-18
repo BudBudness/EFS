@@ -4,7 +4,19 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
+
+from .structure import _time_order
+
+
+def _validate_timestamp(value: str, field: str) -> None:
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError(f"{field} must be an ISO-8601 timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{field} must include a UTC offset")
 
 
 class EventImportance(StrEnum):
@@ -30,18 +42,27 @@ class MacroEvent:
             raise ValueError("event and source are required")
         if self.currency not in {"USD", "EUR"}:
             raise ValueError("EFS macro currency must be USD or EUR")
-        if not self.published_at:
-            raise ValueError("published_at is required")
-        if self.available_at is not None and self.available_at < self.published_at:
-            raise ValueError("available_at cannot precede publication")
+        _validate_timestamp(self.published_at, "published_at")
+        if self.available_at is not None:
+            _validate_timestamp(self.available_at, "available_at")
+            if _time_order(self.available_at) < _time_order(self.published_at):
+                raise ValueError("available_at cannot precede publication")
 
 
 def events_known_at(events: Sequence[MacroEvent], decision_time: str) -> list[MacroEvent]:
     """Return only events actually available by the decision timestamp."""
+    _validate_timestamp(decision_time, "decision_time")
+    known = (
+        event for event in events
+        if _time_order(event.available_at or event.published_at) <= _time_order(decision_time)
+    )
     return sorted(
-        (event for event in events
-         if (event.available_at or event.published_at) <= decision_time),
-        key=lambda event: (event.available_at or event.published_at, event.currency, event.event)
+        known,
+        key=lambda event: (
+            _time_order(event.available_at or event.published_at),
+            event.currency,
+            event.event,
+        ),
     )
 
 
