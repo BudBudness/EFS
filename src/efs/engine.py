@@ -148,10 +148,12 @@ def analyze_market(candles_by_timeframe: Mapping[str | Timeframe, Sequence[Candl
         structures[Timeframe.SIX_MONTH].direction,
         structures[Timeframe.THREE_MONTH].direction,
     )
-    higher_alignment = (
-        "aligned" if all(d in {"unknown", "neutral", weekly} for d in context_directions)
-        else "divergent"
-    )
+    if any(d not in {"unknown", "neutral", weekly} for d in context_directions):
+        higher_alignment = "divergent"
+    elif any(d == "unknown" for d in context_directions):
+        higher_alignment = "insufficient"
+    else:
+        higher_alignment = "aligned"
 
     shifts = detect_market_structure_shifts(h4_structure)
     qualifying = [shift for shift in shifts if shift.direction == weekly]
