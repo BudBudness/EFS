@@ -55,3 +55,18 @@ def test_swing_classification_and_choch():
 def test_invalid_ohlc_rejected():
     with pytest.raises(ValueError):
         Candle("1", 1.2, 1.1, 1.0, 1.15)
+
+
+def test_pivot_confirmation_uses_right_candle_close_availability():
+    candles = [
+        Candle(str(i), 1, high, low, 1, str(i + 1))
+        for i, (high, low) in enumerate([
+            (2, 1), (3, 1), (5, 0), (4, 1), (3, 1), (2, 1)
+        ])
+    ]
+    high = next(p for p in confirmed_fractal_pivots(candles) if p.kind == "HIGH")
+    assert high.confirmed_at == "5"
+    at_confirmation = Candle("5", 1, 1.3, 0.9, 1.25, "6")
+    after_confirmation = Candle("6", 1, 1.3, 0.9, 1.25, "7")
+    assert not structural_break(at_confirmation, high, "up")
+    assert structural_break(after_confirmation, high, "up")
