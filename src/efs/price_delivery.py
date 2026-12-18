@@ -31,6 +31,7 @@ class Displacement:
     body: float
     baseline_median: float
     ratio: float
+    structural_break_confirmed: bool = False
 
 
 @dataclass(frozen=True)
@@ -78,9 +79,11 @@ def detect_displacements(candles: Sequence[Candle], lookback: int = 20,
 
 def identify_order_blocks(candles: Sequence[Candle],
                           displacements: Sequence[Displacement]) -> list[OrderBlock]:
-    """Return the nearest prior opposing candle only for break-qualified displacement."""
+    """Return nearest prior opposing candle only when displacement has a confirmed break."""
     blocks: list[OrderBlock] = []
     for event in displacements:
+        if not event.structural_break_confirmed:
+            continue
         for i in range(event.index - 1, -1, -1):
             candle = candles[i]
             opposing = ((event.direction == "bullish" and candle.close < candle.open)
