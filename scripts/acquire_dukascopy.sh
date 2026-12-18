@@ -11,7 +11,7 @@ if [[ ! "$FROM_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ || ! "$TO_DATE" =~ ^[0-9]{4
   exit 2
 fi
 
-if [[ "$FROM_DATE" >= "$TO_DATE" ]]; then
+if [[ "$FROM_DATE" > "$TO_DATE" || "$FROM_DATE" == "$TO_DATE" ]]; then
   echo "ERROR: end date must be after start date (end is exclusive)."
   exit 2
 fi
