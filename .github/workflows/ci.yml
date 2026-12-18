@@ -25,3 +25,5 @@ jobs:
         run: python -m compileall -q src tests scripts
       - name: Run deterministic unit tests
         run: python -m pytest
+      - name: Enforce Ruff lint
+        run: python -m ruff check src tests scripts
