@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .structure import Candle, Pivot, candle_available_at
+from .structure import Candle, Pivot, _time_order, candle_available_at
 
 PIP_SIZE = 0.0001
 
@@ -58,7 +58,7 @@ def equal_high_low_pools(pivots: Sequence[Pivot], tolerance_pips: float = 2.0,
             level = sum(p.price for p in cluster) / len(cluster)
             pools.append(LiquidityPool(
                 kind, level, tuple(p.index for p in cluster),
-                max(p.confirmed_at for p in cluster), tolerance_pips
+                max((p.confirmed_at for p in cluster), key=_time_order), tolerance_pips
             ))
     return sorted(pools, key=lambda p: (p.formed_at, p.kind, p.level))
 
@@ -69,7 +69,7 @@ def detect_sweeps(candles: Sequence[Candle], pools: Sequence[LiquidityPool]) -> 
     for pool in pools:
         for candle in candles:
             available_at = candle_available_at(candle)
-            if available_at <= pool.formed_at:
+            if _time_order(available_at) <= _time_order(pool.formed_at):
                 continue
             if pool.kind == "BSL" and candle.high > pool.level and candle.close < pool.level:
                 events.append(LiquiditySweep(pool, available_at, "bearish",
